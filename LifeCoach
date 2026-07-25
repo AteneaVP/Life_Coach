@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Global Life Coach | Portal Internacional</title>
+
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root {
+      --primary: #1b4332;
+      --primary-light: #2d6a4f;
+      --accent: #d4a373;
+      --accent-hover: #bc8a5f;
+      --bg: #f8f9fa;
+      --card-bg: #ffffff;
+      --text: #212529;
+      --text-muted: #6c757d;
+      --border: #e9ecef;
+      --radius: 12px;
+      --shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); line-height: 1.6; }
+
+    /* Header y Navegación */
+    header { background: var(--card-bg); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+    .nav-container { max-width: 1100px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; flex-wrap: wrap; gap: 1rem; }
+    .logo { font-size: 1.3rem; font-weight: 700; color: var(--primary); cursor: pointer; }
+    
+    .nav-tabs { display: flex; gap: 0.5rem; background: var(--bg); padding: 5px; border-radius: 30px; border: 1px solid var(--border); }
+    
+    .tab-btn { 
+      border: none; 
+      background: transparent; 
+      padding: 0.6rem 1.2rem; 
+      border-radius: 20px; 
+      font-weight: 600; 
+      font-size: 0.9rem; 
+      color: var(--text-muted); 
+      cursor: pointer; 
+      transition: all 0.2s ease; 
+      outline: none;
+    }
+    .tab-btn:hover { color: var(--primary); }
+    .tab-btn.active { background: var(--primary); color: #ffffff; }
+    .tab-btn.admin-tab { background: #d35400; color: #fff; display: none; }
+
+    .header-actions { display: flex; align-items: center; gap: 0.8rem; }
+    .lang-select { padding: 0.4rem 0.6rem; border-radius: 20px; border: 1px solid var(--border); font-size: 0.85rem; background: var(--card-bg); cursor: pointer; font-weight: 600; }
+
+    .btn-auth { background: transparent; color: var(--primary); padding: 0.5rem 1rem; border-radius: 20px; border: 1px solid var(--primary); cursor: pointer; font-size: 0.85rem; font-weight: 600; }
+    .btn-auth:hover { background: var(--primary); color: #fff; }
+
+    /* Control de Secciones / Pestañas */
+    .container { max-width: 1100px; margin: 2rem auto; padding: 0 1.5rem; }
+    
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.25s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .hero { background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 100%); color: #fff; text-align: center; padding: 3.5rem 1.5rem; border-radius: var(--radius); margin-bottom: 2.5rem; }
+    .hero h1 { font-size: 2.3rem; margin-bottom: 0.8rem; }
+
+    /* Planes */
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+    .price-card { background: var(--card-bg); border-radius: var(--radius); padding: 2rem; border: 1px solid var(--border); box-shadow: var(--shadow); display: flex; flex-direction: column; }
+    .price-card.featured { border: 2px solid var(--accent); position: relative; }
+    .badge { position: absolute; top: -12px; right: 20px; background: var(--accent); color: #fff; padding: 2px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 700; }
+    .price-title { font-size: 1.2rem; font-weight: 700; color: var(--primary); }
+    .price-num { font-size: 2.2rem; font-weight: 800; margin: 0.8rem 0; }
+    .price-features { list-style: none; margin-bottom: 1.5rem; flex-grow: 1; font-size: 0.9rem; color: var(--text-muted); }
+    .price-features li { padding: 0.4rem 0; border-bottom: 1px dashed var(--border); }
+    
+    .btn-main { background: var(--accent); color: #fff; border: none; padding: 0.8rem; border-radius: 8px; font-weight: 700; cursor: pointer; width: 100%; text-align: center; transition: background 0.2s; }
+    .btn-main:hover { background: var(--accent-hover); }
+
+    /* Booking Grid */
+    .booking-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 2rem; background: var(--card-bg); padding: 2rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); }
+    @media (max-width: 768px) { .booking-grid { grid-template-columns: 1fr; } }
+
+    .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    .calendar-header h3 { font-size: 1.1rem; color: var(--primary); }
+    .calendar-nav { background: none; border: 1px solid var(--border); padding: 0.3rem 0.8rem; border-radius: 6px; cursor: pointer; font-weight: bold; }
+    
+    .calendar-days-header { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-weight: 600; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+    .calendar-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+    .day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-size: 0.9rem; cursor: pointer; border: 1px solid transparent; }
+    .day:hover:not(.empty):not(.disabled) { background: #e8f5e9; border-color: var(--primary-light); }
+    .day.disabled { color: #ccc; cursor: not-allowed; background: #fafafa; }
+    .day.selected { background: var(--primary) !important; color: #fff !important; font-weight: bold; }
+    .day.today { border-color: var(--accent); font-weight: bold; }
+
+    /* Horarios y Timezones */
+    .tz-info { background: #eef2f5; border-radius: 6px; padding: 8px 12px; font-size: 0.8rem; color: var(--primary); font-weight: 600; margin-bottom: 1rem; display: flex; align-items: center; gap: 6px; }
+    .time-slots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-top: 0.5rem; }
+    .slot-btn { padding: 0.6rem; border: 1px solid var(--border); background: #fff; border-radius: 6px; font-size: 0.85rem; cursor: pointer; text-align: center; font-weight: 600; }
+    .slot-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .slot-btn.selected { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 0.3rem; }
+    .form-group input, .form-group select { width: 100%; padding: 0.7rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem; }
+
+    /* Auth */
+    .auth-container { max-width: 420px; margin: 2rem auto; background: var(--card-bg); padding: 2rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); }
+    .auth-toggle { text-align: center; font-size: 0.85rem; margin-top: 1rem; color: var(--primary); cursor: pointer; text-decoration: underline; }
+
+    /* Admin */
+    .admin-card { background: var(--card-bg); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); margin-bottom: 1.5rem; }
+    .admin-table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.9rem; }
+    .admin-table th, .admin-table td { padding: 0.8rem; border: 1px solid var(--border); text-align: left; }
+    .admin-table th { background: var(--bg); color: var(--primary); font-weight: 700; }
+    .btn-delete { background: #e74c3c; color: #fff; border: none; padding: 0.3rem 0.6rem; border-radius: 4px; cursor: pointer; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="nav-container">
+      <div class="logo" onclick="switchTab('tab-inicio')">✦ LifeCoach Global</div>
+      
+      <nav class="nav-tabs">
+        <button class="tab-btn active" id="btn-tab-inicio" onclick="switchTab('tab-inicio')" data-i18n="nav_plans">Planes</button>
+        <button class="tab-btn" id="btn-tab-agendar" onclick="switchTab('tab-agendar')" data-i18n="nav_book">Agendar Cita</button>
+        <button class="tab-btn" id="btn-tab-panel" onclick="switchTab('tab-panel')" data-i18n="nav_panel">Mi Panel</button>
+        <button class="tab-btn" id="btn-tab-acceso" onclick="switchTab('tab-acceso')" data-i18n="nav_access">Acceso / Registro</button>
+        <button class="tab-btn admin-tab" id="btn-tab-admin" onclick="switchTab('tab-admin')">⚙️ Panel Admin</button>
+      </nav>
+
+      <div class="header-actions">
+        <select class="lang-select" id="langSelector" onchange="changeLanguage(this.value)">
+          <option value="es">🌐 ES</option>
+          <option value="en">🌐 EN</option>
+        </select>
+        <span id="userDisplay" style="font-size: 0.85rem; font-weight: 600; color: var(--primary);"></span>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- PESTAÑA 1: PLANES -->
+    <section id="tab-inicio" class="tab-content active">
+      <div class="hero">
+        <h1 data-i18n="hero_title">Transforma Tu Potencial Sin Fronteras</h1>
+        <p data-i18n="hero_subtitle">Selecciona el plan que mejor se adapte a tus objetivos actuales.</p>
+      </div>
+
+      <div class="pricing-grid">
+        <div class="price-card">
+          <div class="price-title" data-i18n="plan1_title">Sesión Diagnóstico</div>
+          <div class="price-num">0$ <span style="font-size:1rem; font-weight:400;">USD</span></div>
+          <ul class="price-features">
+            <li data-i18n="plan1_f1">✓ 1 Sesión individual de 60 min</li>
+            <li data-i18n="plan1_f2">✓ Análisis de objetivos de vida</li>
+            <li data-i18n="plan1_f3">✓ Plan de acción en PDF</li>
+          </ul>
+          <button class="btn-main" onclick="selectPlanAndGo('Sesión Diagnóstico', 0)" data-i18n="btn_select_plan">Seleccionar Plan</button>
+        </div>
+
+        <div class="price-card featured">
+          <div class="badge" data-i18n="badge_recommended">Recomendado</div>
+          <div class="price-title" data-i18n="plan2_title">Programa Mensual</div>
+          <div class="price-num">$260 <span style="font-size:1rem; font-weight:400;">USD</span></div>
+          <ul class="price-features">
+            <li data-i18n="plan2_f1">✓ 4 Sesiones 1-a-1 (1 por semana)</li>
+            <li data-i18n="plan2_f2">✓ Seguimiento continuo por WhatsApp</li>
+            <li data-i18n="plan2_f3">✓ Guías y ejercicios personalizados</li>
+          </ul>
+          <button class="btn-main" onclick="selectPlanAndGo('Programa Mensual', 260)" data-i18n="btn_select_plan">Seleccionar Plan</button>
+        </div>
+
+        <div class="price-card">
+          <div class="price-title" data-i18n="plan3_title">Transformación 3 Meses</div>
+          <div class="price-num">$690 <span style="font-size:1rem; font-weight:400;">USD</span></div>
+          <ul class="price-features">
+            <li data-i18n="plan3_f1">✓ 12 Sesiones Intensivas</li>
+            <li data-i18n="plan3_f2">✓ Evaluación de progreso mensual</li>
+            <li data-i18n="plan3_f3">✓ Acceso prioritario a agenda</li>
+          </ul>
+          <button class="btn-main" onclick="selectPlanAndGo('Transformación 3 Meses', 690)" data-i18n="btn_select_plan">Seleccionar Plan</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: AGENDA -->
+    <section id="tab-agendar" class="tab-content">
+      <h2 style="color: var(--primary); margin-bottom: 0.5rem;" data-i18n="booking_title">Reserva tu Sesión</h2>
+      <p style="color: var(--text-muted); margin-bottom: 1.5rem;" data-i18n="booking_subtitle">Selecciona el plan, el día en el calendario y la hora que te convenga.</p>
+
+      <div class="booking-grid">
+        <div>
+          <div class="form-group">
+            <label data-i18n="label_choose_plan">Plan Elegido:</label>
+            <select id="planSelect" onchange="updatePlanFromSelect()">
+              <option value="" data-i18n="option_default">-- Elige un Plan --</option>
+              <option value="Sesión Diagnóstico|0">Sesión Diagnóstico ($0 USD)</option>
+              <option value="Programa Mensual|260">Programa Mensual ($260 USD)</option>
+              <option value="Transformación 3 Meses|690">Transformación 3 Meses ($690 USD)</option>
+            </select>
+          </div>
+
+          <div class="calendar-header">
+            <button class="calendar-nav" onclick="changeMonth(-1)">&lt;</button>
+            <h3 id="calendarMonthYear">Cargando...</h3>
+            <button class="calendar-nav" onclick="changeMonth(1)">&gt;</button>
+          </div>
+
+          <div class="calendar-days-header" id="calendarDaysHeader"></div>
+          <div class="calendar-days" id="calendarDays"></div>
+        </div>
+
+        <div>
+          <div class="tz-info">
+            <span>🌍</span> <span id="tzDisplay">Detectando zona horaria...</span>
+          </div>
+
+          <div style="background: var(--bg); padding: 1rem; border-radius: 8px; margin-bottom: 1rem; border: 1px solid var(--border);">
+            <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;" data-i18n="summary_header">Resumen de Reserva</div>
+            <div id="summaryPlan" style="font-weight: bold; color: var(--primary);" data-i18n="plan_not_selected">Plan no seleccionado</div>
+            <div id="summaryDate" style="font-size: 0.9rem; color: var(--accent-hover); margin-top: 2px;">Fecha: No seleccionada</div>
+          </div>
+
+          <div class="form-group">
+            <label data-i18n="label_available_slots">Horarios Disponibles:</label>
+            <div class="time-slots" id="timeSlots">
+              <div style="grid-column: span 2; font-size: 0.85rem; color: var(--text-muted);" data-i18n="msg_select_date_first">Selecciona primero una fecha en el calendario.</div>
+            </div>
+          </div>
+
+          <hr style="margin: 1.2rem 0; border: none; border-top: 1px solid var(--border);">
+
+          <div class="form-group">
+            <label data-i18n="label_fullname">Tu Nombre Completo:</label>
+            <input type="text" id="clientName" placeholder="Ej. Maria Smith">
+          </div>
+
+          <div class="form-group">
+            <label data-i18n="label_email">Tu Correo Electrónico:</label>
+            <input type="email" id="clientEmail" placeholder="correo@ejemplo.com">
+          </div>
+
+          <button class="btn-main" style="background: var(--primary); margin-top: 0.5rem;" onclick="proceedToCheckout()" data-i18n="btn_checkout">Proceder al Pago</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: PANEL DEL CLIENTE -->
+    <section id="tab-panel" class="tab-content">
+      <h2 style="color: var(--primary); margin-bottom: 0.5rem;" data-i18n="panel_title">Mi Panel de Control</h2>
+      <p style="color: var(--text-muted); margin-bottom: 1.5rem;" data-i18n="panel_subtitle">Consulta tus próximas sesiones agendadas y gestiona tus datos.</p>
+
+      <div style="background: var(--card-bg); padding: 2rem; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow);">
+        <div id="panelGuestView">
+          <p style="margin-bottom: 1rem;" data-i18n="panel_guest_msg">Para ver tus citas agendadas debes iniciar sesión con tu cuenta.</p>
+          <button class="btn-auth" onclick="switchTab('tab-acceso')" style="background: var(--primary); color: #fff;" data-i18n="btn_login">Ir a Iniciar Sesión</button>
+        </div>
+
+        <div id="panelUserView" style="display: none;">
+          <h3 style="color: var(--primary-light); margin-bottom: 1rem;" data-i18n="panel_upcoming">Próximas Sesiones</h3>
+          <div id="bookingHistory" style="font-size: 0.9rem;">
+            <p style="color: var(--text-muted);" data-i18n="panel_no_bookings">No tienes citas confirmadas registradas.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 4: ACCESO -->
+    <section id="tab-acceso" class="tab-content">
+      <div class="auth-container">
+        <div id="authFormView">
+          <h2 style="color: var(--primary); text-align: center; margin-bottom: 0.5rem;" id="tabAuthTitle">Iniciar Sesión</h2>
+          <p style="color: var(--text-muted); text-align: center; font-size: 0.9rem; margin-bottom: 1.5rem;" id="tabAuthSubtitle">Ingresa tus credenciales para acceder a tus reservas.</p>
+          
+          <form onsubmit="handleAuthTabSubmit(event)">
+            <div class="form-group">
+              <label data-i18n="label_email">Correo Electrónico:</label>
+              <input type="email" id="tabAuthEmail" required placeholder="tuemail@ejemplo.com">
+            </div>
+            <div class="form-group">
+              <label data-i18n="label_password">Contraseña:</label>
+              <input type="password" id="tabAuthPassword" required placeholder="••••••••">
+            </div>
+            <button type="submit" class="btn-main" style="background: var(--primary); margin-top: 0.5rem;" id="tabAuthSubmitBtn">Entrar</button>
+          </form>
+
+          <div class="auth-toggle" id="tabAuthToggleBtn" onclick="toggleAuthTabMode()">¿No tienes cuenta? Regístrate aquí</div>
+        </div>
+
+        <div id="authProfileView" style="display: none; text-align: center;">
+          <h2 style="color: var(--primary); margin-bottom: 0.5rem;">Mi Cuenta</h2>
+          <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.5rem;">Has iniciado sesión correctamente.</p>
+          
+          <div style="background: var(--bg); padding: 1.2rem; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 1.5rem;">
+            <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Usuario Activo</div>
+            <div id="profileEmail" style="font-size: 1.1rem; font-weight: 700; color: var(--primary); margin-top: 4px;"></div>
+          </div>
+
+          <button class="btn-main" style="background: #c0392b;" onclick="handleLogout()">Cerrar Sesión</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 5: ADMIN -->
+    <section id="tab-admin" class="tab-content">
+      <h2 style="color: #d35400; margin-bottom: 0.5rem;">⚙️ Panel de Administración (Coach)</h2>
+      <p style="color: var(--text-muted); margin-bottom: 1.5rem;">Gestión global de pasarelas de pago y reservas de la plataforma.</p>
+
+      <!-- SECCIÓN A: CONFIGURACIÓN PAYPAL.ME -->
+      <div class="admin-card">
+        <h3 style="color: var(--primary); margin-bottom: 0.5rem;">💳 Configuración de Pagos (PayPal.Me)</h3>
+        <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">
+          Introduce tu usuario de <strong>PayPal.Me</strong> (por ejemplo, si tu enlace es <i>paypal.me/MiNombre</i>, escribe únicamente <i>MiNombre</i>).
+        </p>
+        
+        <div class="form-group">
+          <label for="paypal-user-input">Usuario de PayPal.Me:</label>
+          <input type="text" id="paypal-user-input" placeholder="Ejemplo: JuanCoach" />
+        </div>
+        <button class="btn-main" style="background: var(--primary); width: auto; padding: 0.6rem 1.5rem;" onclick="guardarPaypalUser()">Guardar Usuario</button>
+        <p id="paypal-status-msg" style="color: green; font-weight: bold; display: none; margin-top: 8px; font-size: 0.9rem;">¡Usuario guardado con éxito!</p>
+      </div>
+
+      <!-- SECCIÓN B: CITAS -->
+      <div class="admin-card" style="overflow-x: auto;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem;">
+          <h3 style="color: var(--primary);">Todas las Citas Registradas</h3>
+          <button class="btn-main" style="width: auto; padding: 0.5rem 1rem; background: var(--primary-light);" onclick="fetchAllAdminBookings()">🔄 Actualizar Lista</button>
+        </div>
+
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Cliente / ID</th>
+              <th>Plan</th>
+              <th>Fecha y Hora</th>
+              <th>Zona Horaria</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="adminBookingsTableBody">
+            <tr>
+              <td colspan="5" style="text-align: center; color: var(--text-muted);">Cargando citas...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- MODAL DE PAGO (SIN BOTÓN MANUAL DE CONFIRMACIÓN) -->
+  <div class="modal-overlay" id="paymentModal" style="display: none !important; position: fixed !important; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0, 0, 0, 0.6); z-index: 99999; justify-content: center; align-items: center; padding: 1rem;">
+    
+    <div class="modal-card" style="background: #ffffff; max-width: 450px; width: 100%; border-radius: 12px; padding: 2rem; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.3); text-align: center; margin: auto;">
+      
+      <!-- Botón Cerrar (X) -->
+      <button class="modal-close" type="button" onclick="closePaymentModal()" style="position: absolute; top: 12px; right: 15px; border: none; background: transparent; font-size: 1.5rem; cursor: pointer; color: #666;">&times;</button>
+      
+      <h3 style="color: var(--primary, #000); margin-bottom: 0.5rem; font-size: 1.3rem;">Confirmación y Pago</h3>
+
+      <!-- Resumen de Pago -->
+      <div style="background: #f8f9fa; padding: 1rem; border-radius: 8px; margin: 1rem 0; text-align: left;">
+        <p style="margin-bottom: 0.4rem; font-size: 0.9rem;"><strong>Plan seleccionado:</strong> <span id="modalPlanName">-</span></p>
+        <div style="font-size: 0.85rem; color: #6c757d; margin-top: 0.5rem;">Total a Pagar</div>
+        <div id="modalPayAmount" style="font-size: 1.8rem; font-weight: 800; color: #000;">$0 USD</div>
+      </div>
+
+      <!-- Texto de Consentimiento -->
+      <div style="font-size: 0.82rem; color: #495057; text-align: left; background: #fff8e1; border-left: 4px solid #ffc107; padding: 0.8rem; margin-bottom: 1.2rem; border-radius: 4px; line-height: 1.4;">
+        <p style="margin: 0 0 0.4rem 0;">📌 <strong>Aviso de Consentimiento:</strong></p>
+        <p style="margin: 0;">Al proceder, aceptas nuestras políticas de reserva y cancelación. Serás redirigido a PayPal para abonar tu sesión.</p>
+      </div>
+
+      <!-- Casilla de Aceptación -->
+      <div style="text-align: left; margin-bottom: 1.2rem; font-size: 0.85rem; display: flex; align-items: flex-start; gap: 8px;">
+        <input type="checkbox" id="checkConsentimiento" style="margin-top: 3px; cursor: pointer;" onchange="validarConsentimiento()" />
+        <label for="checkConsentimiento" style="cursor: pointer; color: #333;">
+          He leído y acepto los términos del servicio y la política de reserva.
+        </label>
+      </div>
+
+      <!-- Botón Único de Pago Obligatorio -->
+      <button id="btnPagarFinal" type="button" class="btn-main" style="background: #ccc; color: white; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0.9rem; font-size: 1rem; border: none; width: 100%; font-weight: bold; cursor: not-allowed; border-radius: 8px;" onclick="irAPaypalConConsentimiento()" disabled>
+        <span>Aceptar y Pagar con PayPal</span>
+      </button>
+
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://qyouuqsrztwebvbbhcvr.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_H0HWXlc4D0YTNgUMU9FBow_PBl_mYzb';
+    const ADMIN_EMAIL = 'atenea.2006@hotmail.com';
+
+    let supabaseClient = null;
+    try {
+      if (window.supabase) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (e) {
+      console.warn("Supabase no se inicializó. Revisa tus claves:", e);
+    }
+
+    const translations = {
+      es: {
+        nav_plans: "Planes", nav_book: "Agendar Cita", nav_panel: "Mi Panel", nav_access: "Acceso / Registro",
+        hero_title: "Transforma Tu Potencial Sin Fronteras", hero_subtitle: "Selecciona el plan que mejor se adapte a tus objetivos actuales.",
+        plan1_title: "Sesión Diagnóstico", plan1_f1: "✓ 1 Sesión individual de 60 min", plan1_f2: "✓ Análisis de objetivos de vida", plan1_f3: "✓ Plan de acción en PDF",
+        plan2_title: "Programa Mensual", plan2_f1: "✓ 4 Sesiones 1-a-1 (1 por semana)", plan2_f2: "✓ Seguimiento continuo por WhatsApp", plan2_f3: "✓ Guías y ejercicios personalizados", badge_recommended: "Recomendado",
+        plan3_title: "Transformación 3 Meses", plan3_f1: "✓ 12 Sesiones Intensivas", plan3_f2: "✓ Evaluación de progreso mensual", plan3_f3: "✓ Acceso prioritario a agenda",
+        btn_select_plan: "Seleccionar Plan", booking_title: "Reserva tu Sesión", booking_subtitle: "Selecciona el plan, el día en el calendario y la hora que te convenga.",
+        label_choose_plan: "Plan Elegido:", option_default: "-- Elige un Plan --", summary_header: "Resumen de Reserva", plan_not_selected: "Plan no seleccionado",
+        label_available_slots: "Horarios Disponibles:", msg_select_date_first: "Selecciona primero una fecha en el calendario.", label_fullname: "Tu Nombre Completo:",
+        label_email: "Tu Correo Electrónico:", btn_checkout: "Proceder al Pago", panel_title: "Mi Panel de Control", panel_subtitle: "Consulta tus próximas sesiones agendadas y gestiona tus datos.",
+        panel_guest_msg: "Para ver tus citas agendadas debes iniciar sesión con tu cuenta.", panel_upcoming: "Próximas Sesiones", panel_no_bookings: "No tienes citas confirmadas registradas.",
+        modal_payment_title: "Confirmación y Pago", modal_total: "Total a Pagar", label_password: "Contraseña:",
+        days_header: ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"]
+      },
+      en: {
+        nav_plans: "Plans", nav_book: "Book Session", nav_panel: "My Dashboard", nav_access: "Login / Register",
+        hero_title: "Transform Your Potential Without Borders", hero_subtitle: "Select the plan that best fits your current goals.",
+        plan1_title: "Diagnostic Session", plan1_f1: "✓ 1 Individual session (60 min)", plan1_f2: "✓ Life goals analysis", plan1_f3: "✓ PDF Action Plan",
+        plan2_title: "Monthly Program", plan2_f1: "✓ 4 One-on-one sessions (1/week)", plan2_f2: "✓ Continuous WhatsApp support", plan2_f3: "✓ Custom guides & exercises", badge_recommended: "Recommended",
+        plan3_title: "3 Months Transformation", plan3_f1: "✓ 12 Intensive Sessions", plan3_f2: "✓ Monthly progress evaluation", plan3_f3: "✓ Priority agenda access",
+        btn_select_plan: "Select Plan", booking_title: "Book Your Session", booking_subtitle: "Choose your plan, date on the calendar, and preferred time.",
+        label_choose_plan: "Selected Plan:", option_default: "-- Select a Plan --", summary_header: "Booking Summary", plan_not_selected: "No plan selected",
+        label_available_slots: "Available Slots:", msg_select_date_first: "Please select a date on the calendar first.", label_fullname: "Full Name:",
+        label_email: "Email Address:", btn_checkout: "Proceed to Payment", panel_title: "My Dashboard", panel_subtitle: "View your upcoming scheduled sessions and account details.",
+        panel_guest_msg: "Please sign in to view your booked appointments.", panel_upcoming: "Upcoming Sessions", panel_no_bookings: "No active confirmed bookings found.",
+        modal_payment_title: "Confirmation & Payment", modal_total: "Total Amount", label_password: "Password:",
+        days_header: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+      }
+    };
+
+    let state = {
+      lang: "es",
+      userTimezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+      selectedPlan: null,
+      selectedPrice: 0,
+      selectedDate: null,
+      selectedTime: null,
+      currentCalendarDate: new Date(),
+      currentUser: null,
+      isSignUpTab: false,
+      userBookings: []
+    };
+
+    const availableHoursUTC = ["15:00", "17:00", "21:00", "23:00"];
+
+    window.onload = async () => {
+      document.getElementById('tzDisplay').innerText = `${state.userTimezone}`;
+      changeLanguage("es");
+
+      if (supabaseClient) {
+        try {
+          const { data: { session } } = await supabaseClient.auth.getSession();
+          if (session) {
+            state.currentUser = session.user;
+            updateUIWithUserSession(session.user);
+            await fetchUserBookings();
+          }
+
+          supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+            if (session) {
+              state.currentUser = session.user;
+              updateUIWithUserSession(session.user);
+              await fetchUserBookings();
+            } else {
+              state.currentUser = null;
+              updateUIWithGuestSession();
+            }
+          });
+
+          await cargarPaypalUser();
+        } catch (e) {
+          console.error(e);
+        }
+      }
+    };
+
+    function switchTab(tabId) {
+      const sections = document.querySelectorAll('.tab-content');
+      sections.forEach(sec => sec.classList.remove('active'));
+
+      const buttons = document.querySelectorAll('.tab-btn');
+      buttons.forEach(btn => btn.classList.remove('active'));
+
+      const targetSection = document.getElementById(tabId);
+      if (targetSection) targetSection.classList.add('active');
+
+      const targetBtn = document.getElementById(`btn-${tabId}`);
+      if (targetBtn) targetBtn.classList.add('active');
+
+      if (tabId === 'tab-agendar') renderCalendar();
+      if (tabId === 'tab-admin') fetchAllAdminBookings();
+    }
+
+    function changeLanguage(langKey) {
+      state.lang = langKey;
+      const dict = translations[langKey];
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.innerText = dict[key];
+      });
+
+      const daysContainer = document.getElementById('calendarDaysHeader');
+      if (daysContainer) {
+        daysContainer.innerHTML = dict.days_header.map(d => `<div>${d}</div>`).join('');
+      }
+
+      renderCalendar();
+      updateSummary();
+    }
+
+    function selectPlanAndGo(planName, price) {
+      state.selectedPlan = planName;
+      state.selectedPrice = price;
+
+      const select = document.getElementById('planSelect');
+      if (select) select.value = `${planName}|${price}`;
+      
+      updateSummary();
+      switchTab('tab-agendar');
+    }
+
+    function updatePlanFromSelect() {
+      const val = document.getElementById('planSelect').value;
+      if (val) {
+        const [plan, price] = val.split('|');
+        state.selectedPlan = plan;
+        state.selectedPrice = parseFloat(price);
+      } else {
+        state.selectedPlan = null;
+        state.selectedPrice = 0;
+      }
+      updateSummary();
+    }
+
+    function renderCalendar() {
+      const year = state.currentCalendarDate.getFullYear();
+      const month = state.currentCalendarDate.getMonth();
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const lastDate = new Date(year, month + 1, 0).getDate();
+      const today = new Date();
+      today.setHours(0,0,0,0);
+
+      const locale = state.lang === 'es' ? 'es-ES' : 'en-US';
+      const monthName = new Date(year, month).toLocaleString(locale, { month: 'long' });
+      const monthYearTitle = document.getElementById('calendarMonthYear');
+      if (monthYearTitle) {
+        monthYearTitle.innerText = `${monthName.charAt(0).toUpperCase() + monthName.slice(1)} ${year}`;
+      }
+
+      const container = document.getElementById('calendarDays');
+      if (!container) return;
+      container.innerHTML = "";
+
+      for (let i = 0; i < firstDay; i++) {
+        const empty = document.createElement('div');
+        empty.classList.add('day', 'empty');
+        container.appendChild(empty);
+      }
+
+      for (let day = 1; day <= lastDate; day++) {
+        const dayEl = document.createElement('div');
+        dayEl.classList.add('day');
+        dayEl.innerText = day;
+
+        const dateObj = new Date(year, month, day);
+
+        if (dateObj < today) {
+          dayEl.classList.add('disabled');
+        } else {
+          if (dateObj.getTime() === today.getTime()) dayEl.classList.add('today');
+          if (state.selectedDate && dateObj.toDateString() === state.selectedDate.toDateString()) {
+            dayEl.classList.add('selected');
+          }
+          dayEl.onclick = () => selectDate(dateObj);
+        }
+
+        container.appendChild(dayEl);
+      }
+    }
+
+    function changeMonth(delta) {
+      state.currentCalendarDate.setMonth(state.currentCalendarDate.getMonth() + delta);
+      renderCalendar();
+    }
+
+    function selectDate(dateObj) {
+      state.selectedDate = dateObj;
+      state.selectedTime = null;
+      renderCalendar();
+      renderTimeSlots();
+      updateSummary();
+    }
+
+    function getLocalTimes() {
+      if (!state.selectedDate) return [];
+
+      const now = new Date();
+      const isToday = state.selectedDate.toDateString() === now.toDateString();
+
+      const validTimes = [];
+
+      availableHoursUTC.forEach(utcTime => {
+        const [hours, minutes] = utcTime.split(':');
+        const dateCopy = new Date(state.selectedDate);
+        
+        const utcDateString = `${dateCopy.getUTCFullYear()}-${String(dateCopy.getUTCMonth() + 1).padStart(2, '0')}-${String(dateCopy.getUTCDate()).padStart(2, '0')}T${hours}:${minutes}:00Z`;
+        const targetDate = new Date(utcDateString);
+
+        if (isToday && targetDate <= now) {
+          return; 
+        }
+
+        const formattedTime = targetDate.toLocaleTimeString([], {
+          timeZone: state.userTimezone,
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true
+        });
+
+        validTimes.push(formattedTime);
+      });
+
+      return validTimes;
+    }
+
+    function renderTimeSlots() {
+      const container = document.getElementById('timeSlots');
+      if (!container) return;
+      container.innerHTML = "";
+
+      if (!state.selectedDate) {
+        container.innerHTML = `<div style="grid-column: span 2; font-size: 0.85rem; color: var(--text-muted);">Selecciona primero una fecha en el calendario.</div>`;
+        return;
+      }
+
+      const localTimes = getLocalTimes();
+
+      localTimes.forEach(time => {
+        const btn = document.createElement('div');
+        btn.classList.add('slot-btn');
+        if (state.selectedTime === time) btn.classList.add('selected');
+        
+        btn.innerText = time; 
+        btn.onclick = () => {
+          state.selectedTime = time;
+          renderTimeSlots();
+          updateSummary();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function updateSummary() {
+      const summaryPlan = document.getElementById('summaryPlan');
+      const summaryDate = document.getElementById('summaryDate');
+      if (!summaryPlan || !summaryDate) return;
+
+      const locale = state.lang === 'es' ? 'es-ES' : 'en-US';
+
+      summaryPlan.innerText = state.selectedPlan ? `${state.selectedPlan} ($${state.selectedPrice} USD)` : translations[state.lang].plan_not_selected;
+      
+      const dateText = state.selectedDate ? state.selectedDate.toLocaleDateString(locale, { weekday: 'short', day: 'numeric', month: 'short' }) : "-";
+      const timeText = state.selectedTime ? ` @ ${state.selectedTime}` : "";
+
+      summaryDate.innerText = `Fecha: ${dateText}${timeText}`;
+    }
+
+    function proceedToCheckout() {
+      const name = document.getElementById('clientName')?.value;
+      const email = document.getElementById('clientEmail')?.value;
+
+      if (!state.selectedPlan || !state.selectedDate || !state.selectedTime || !name || !email) {
+        return alert(state.lang === 'es' 
+          ? "Por favor completa todos los campos requeridos (Plan, Fecha, Hora, Nombre y Email)." 
+          : "Please fill in all required fields.");
+      }
+
+      const elemPlan = document.getElementById('modalPlanName');
+      const elemAmount = document.getElementById('modalPayAmount');
+      if (elemPlan) elemPlan.innerText = state.selectedPlan;
+      if (elemAmount) elemAmount.innerText = `$${state.selectedPrice || 0} USD`;
+
+      const check = document.getElementById('checkConsentimiento');
+      const btn = document.getElementById('btnPagarFinal');
+      if (check) check.checked = false;
+      if (btn) {
+        btn.disabled = true;
+        btn.style.background = "#ccc";
+        btn.style.cursor = "not-allowed";
+      }
+
+      const modal = document.getElementById('paymentModal');
+      if (modal) {
+        modal.style.setProperty('display', 'flex', 'important');
+      }
+    }
+
+    function closePaymentModal() {
+      const modal = document.getElementById('paymentModal');
+      if (modal) {
+        modal.style.setProperty('display', 'none', 'important');
+      }
+    }
+
+    function toggleAuthTabMode() {
+      state.isSignUpTab = !state.isSignUpTab;
+      document.getElementById('tabAuthTitle').innerText = state.isSignUpTab ? "Crear Cuenta" : "Iniciar Sesión";
+      document.getElementById('tabAuthSubtitle').innerText = state.isSignUpTab ? "Crea una cuenta para agendar y guardar tus citas." : "Ingresa tus credenciales para acceder a tus reservas.";
+      document.getElementById('tabAuthSubmitBtn').innerText = state.isSignUpTab ? "Registrarse" : "Entrar";
+      document.getElementById('tabAuthToggleBtn').innerText = state.isSignUpTab ? "¿Ya tienes cuenta? Inicia sesión aquí" : "¿No tienes cuenta? Regístrate aquí";
+    }
+
+    async function handleAuthTabSubmit(e) {
+      e.preventDefault();
+      if (!supabaseClient) {
+        alert("Por favor configura tus claves reales de Supabase en el código.");
+        return;
+      }
+
+      const email = document.getElementById('tabAuthEmail').value;
+      const password = document.getElementById('tabAuthPassword').value;
+
+      let error;
+      if (state.isSignUpTab) {
+        ({ error } = await supabaseClient.auth.signUp({ email, password }));
+      } else {
+        ({ error } = await supabaseClient.auth.signInWithPassword({ email, password }));
+      }
+
+      if (error) {
+        alert("Error: " + error.message);
+      } else {
+        if (state.isSignUpTab) alert("¡Cuenta registrada con éxito!");
+        document.getElementById('tabAuthEmail').value = "";
+        document.getElementById('tabAuthPassword').value = "";
+      }
+    }
+
+    async function handleLogout() {
+      if (supabaseClient) await supabaseClient.auth.signOut();
+      alert("Has cerrado sesión.");
+    }
+
+    function updateUIWithUserSession(user) {
+      document.getElementById('clientEmail').value = user.email;
+      document.getElementById('userDisplay').innerText = `👤 ${user.email}`;
+      document.getElementById('btn-tab-acceso').innerText = "Mi Cuenta";
+
+      document.getElementById('authFormView').style.display = 'none';
+      document.getElementById('authProfileView').style.display = 'block';
+      document.getElementById('profileEmail').innerText = user.email;
+
+      document.getElementById('panelGuestView').style.display = 'none';
+      document.getElementById('panelUserView').style.display = 'block';
+
+      if (user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase()) {
+        document.getElementById('btn-tab-admin').style.display = 'inline-block';
+      } else {
+        document.getElementById('btn-tab-admin').style.display = 'none';
+      }
+    }
+
+    function updateUIWithGuestSession() {
+      document.getElementById('userDisplay').innerText = "";
+      document.getElementById('btn-tab-acceso').innerText = state.lang === 'es' ? "Acceso / Registro" : "Login / Register";
+      document.getElementById('btn-tab-admin').style.display = 'none';
+
+      document.getElementById('authFormView').style.display = 'block';
+      document.getElementById('authProfileView').style.display = 'none';
+
+      document.getElementById('panelGuestView').style.display = 'block';
+      document.getElementById('panelUserView').style.display = 'none';
+      document.getElementById('bookingHistory').innerHTML = `<p style="color: var(--text-muted);">${translations[state.lang].panel_no_bookings}</p>`;
+    }
+
+    async function fetchUserBookings() {
+      if (!supabaseClient || !state.currentUser) return;
+
+      const { data, error } = await supabaseClient
+        .from('bookings')
+        .select('*')
+        .eq('user_id', state.currentUser.id);
+
+      if (!error && data) {
+        state.userBookings = data;
+        renderBookingsList();
+      }
+    }
+
+    function renderBookingsList() {
+      const historyContainer = document.getElementById('bookingHistory');
+      if (!historyContainer) return;
+      if (state.userBookings.length > 0) {
+        historyContainer.innerHTML = state.userBookings.map(b => `
+          <div style="background: var(--bg); padding: 1rem; border-radius: 8px; margin-bottom: 0.5rem; border: 1px solid var(--border);">
+            <strong>${b.plan}</strong><br>
+            <span style="color: var(--text-muted);">📅 ${b.date} - ${b.time} (${b.timezone})</span>
+          </div>
+        `).join('');
+      } else {
+        historyContainer.innerHTML = `<p style="color: var(--text-muted);">${translations[state.lang].panel_no_bookings}</p>`;
+      }
+    }
+
+    async function fetchAllAdminBookings() {
+      const tbody = document.getElementById('adminBookingsTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Cargando citas...</td></tr>`;
+
+      if (!supabaseClient) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Configura Supabase para ver las reservas almacenadas.</td></tr>`;
+        return;
+      }
+
+      const { data, error } = await supabaseClient
+        .from('bookings')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: red;">Error al obtener citas: ${error.message}</td></tr>`;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted);">No hay reservas agendadas en el sistema.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = data.map(item => `
+        <tr>
+          <td><small>${item.user_id ? item.user_id.substring(0,8) + '...' : 'Anónimo'}</small></td>
+          <td><strong>${item.plan}</strong></td>
+          <td>${item.date} @ ${item.time}</td>
+          <td>${item.timezone || 'UTC'}</td>
+          <td>
+            <button class="btn-delete" onclick="deleteBooking('${item.id}')">Eliminar</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function deleteBooking(bookingId) {
+      if (!supabaseClient) return;
+      if (confirm("¿Seguro que deseas eliminar o cancelar esta cita?")) {
+        const { error } = await supabaseClient
+          .from('bookings')
+          .delete()
+          .eq('id', bookingId);
+
+        if (error) {
+          alert("Error al eliminar: " + error.message);
+        } else {
+          alert("Reserva eliminada con éxito.");
+          fetchAllAdminBookings();
+        }
+      }
+    }
+
+    let paypalUser = "tuusuario";
+
+    async function cargarPaypalUser() {
+      if (!supabaseClient) return;
+
+      const { data } = await supabaseClient
+        .from('settings')
+        .select('value')
+        .eq('key', 'paypal_user')
+        .single();
+
+      if (data && data.value) {
+        paypalUser = data.value.trim();
+        const input = document.getElementById('paypal-user-input');
+        if (input) input.value = paypalUser;
+      }
+    }
+
+    async function guardarPaypalUser() {
+      const newUser = document.getElementById('paypal-user-input').value.trim();
+
+      if (!newUser) {
+        alert('Por favor introduce tu usuario de PayPal.Me.');
+        return;
+      }
+
+      if (!supabaseClient) {
+        alert('Debes configurar Supabase primero.');
+        return;
+      }
+
+      const { error } = await supabaseClient
+        .from('settings')
+        .upsert({ key: 'paypal_user', value: newUser });
+
+      if (error) {
+        alert('Error al guardar: ' + error.message);
+      } else {
+        paypalUser = newUser;
+        const msg = document.getElementById('paypal-status-msg');
+        if (msg) {
+          msg.style.display = 'block';
+          setTimeout(() => { msg.style.display = 'none'; }, 2500);
+        }
+      }
+    }
+
+    function validarConsentimiento() {
+      const check = document.getElementById('checkConsentimiento');
+      const btn = document.getElementById('btnPagarFinal');
+
+      if (check && btn) {
+        if (check.checked) {
+          btn.disabled = false;
+          btn.style.background = "#0070ba";
+          btn.style.cursor = "pointer";
+        } else {
+          btn.disabled = true;
+          btn.style.background = "#ccc";
+          btn.style.cursor = "not-allowed";
+        }
+      }
+    }
+
+    function irAPaypalConConsentimiento() {
+      const check = document.getElementById('checkConsentimiento');
+      
+      if (!check || !check.checked) {
+        alert("Debes aceptar los términos y condiciones antes de continuar.");
+        return;
+      }
+
+      let precio = state.selectedPrice || "";
+      let user = typeof paypalUser !== 'undefined' ? paypalUser : "tuusuario";
+      user = user.replace('@', '').trim();
+
+      const paypalUrl = precio 
+        ? `https://www.paypal.com/paypalme/${user}/${precio}USD`
+        : `https://www.paypal.com/paypalme/${user}`;
+
+      closePaymentModal();
+      window.location.href = paypalUrl;
+    }
+  </script>
+</body>
+</html>
